@@ -368,7 +368,7 @@ const TicketActionButtons: React.FC = () => {
                     </View>
 
                     <View style={styles.formSection}>
-                        <Text style={styles.inputLabel}>Picture - Cause</Text>
+                        <Text style={styles.inputLabel}>Picture of Client/Speed Test</Text>
                         {pictureCause ? (
                             <View style={styles.imagePreviewContainer}>
                                 <Image source={{ uri: pictureCause }} style={styles.imagePreview} />

@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { Alert, Image, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { Alert, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { setToken } from '../../scripts/token';
 import { getUser } from '../../scripts/user';
@@ -57,13 +57,6 @@ const Profile: React.FC = () => {
             }
           >
             <View style={styles.profileHeader}>
-              <View style={styles.avatarContainer}>
-                <Image
-                  source={require('../../assets/images/kazi.png')}
-                  style={styles.avatar}
-                  resizeMode="cover"
-                />
-              </View>
               <Text style={styles.userName} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.5}> {user?.name || 'Guest'}</Text>
               <Text style={styles.userEmail}>{user?.mobile_number || '+63 912 3456 789'}</Text>
             </View>
@@ -136,7 +129,7 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: '#f7f7f7ff',
-    paddingTop: 30,
+    paddingTop: 25,
   },
   container: { flex: 1, backgroundColor: '#fff' },
   contentContainer: { flex: 1 },

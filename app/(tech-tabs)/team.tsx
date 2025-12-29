@@ -84,8 +84,6 @@ export default function TeamScreen() {
 
             };
 
-
-            // Update state with the fetched team data
             setTeam(teamInfo);
 
         } catch (error: any) {
@@ -252,9 +250,6 @@ export default function TeamScreen() {
                         </TouchableOpacity>
                     </View>
                 </View>
-
-
-
             </ScrollView>
         </SafeAreaView>
     );
@@ -264,7 +259,7 @@ const styles = StyleSheet.create({
     safeArea: {
         flex: 1,
         backgroundColor: '#f7f7f7ff',
-        paddingTop: 30,
+        paddingTop: 25,
     },
     container: {
         flex: 1,
@@ -321,19 +316,10 @@ const styles = StyleSheet.create({
         fontWeight: "700",
     },
 
-
-
-    // Info Card
     infoCard: {
-        backgroundColor: "#FFFFFF",
-        borderRadius: 10,
-        padding: 20,
+        padding: 10,
         marginBottom: 16,
-        elevation: 3,
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.08,
-        shadowRadius: 6,
+      
     },
     cardTitle: {
         fontSize: 18,

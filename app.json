@@ -31,7 +31,8 @@
           "twitter",
           "twitterauth"
         ],
-        "NSFaceIDUsageDescription": "This app uses Face ID for secure authentication"
+        "NSFaceIDUsageDescription": "This app uses Face ID for secure authentication",
+        "NSCameraUsageDescription": "Allow $(PRODUCT_NAME) to access your camera"
       }
     },
     "android": {
@@ -44,7 +45,8 @@
       "permissions": [
         "android.permission.CALL_PHONE",
         "android.permission.INTERNET",
-        "INTERNET"
+        "INTERNET",
+        "android.permission.CAMERA"
       ],
       "intentFilters": [
         {
@@ -88,6 +90,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "a36fca6e-b501-4a7a-bb97-8b99644a4231"
+      }
     }
   }
 }

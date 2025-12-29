@@ -43,10 +43,12 @@ export default function TimeOutScreen() {
     const [isPictureTaken, setIsPictureTaken] = useState(false);
 
 
+
     const { id } = useLocalSearchParams<{ id: string }>();
 
-    const [time, setTime] = useState<Date>(new Date());   // Set current time
-    const [picture, setPicture] = useState<string>('');    // Set picture as base64 or URL
+    const [time, setTime] = useState<Date>(new Date());
+    const [picture, setPicture] = useState<string>('');
+    const [locationText, setLocationText] = useState<string>("");
 
 
 
@@ -140,6 +142,61 @@ export default function TimeOutScreen() {
         }
     };
 
+    const getLocation = async () => {
+        // Request permission
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== "granted") {
+            setLocationText("Location permission denied.");
+            return;
+        }
+
+        try {
+            // Get current position
+            const position = await Location.getCurrentPositionAsync({});
+            const lat = position.coords.latitude;
+            const lon = position.coords.longitude;
+
+            // Reverse geocoding via OpenStreetMap
+            const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`;
+
+            const response = await fetch(url, {
+                headers: {
+                    // Required by Nominatim usage policy
+                    "User-Agent": "expo-app",
+                },
+            });
+
+            const data = await response.json();
+            const addr = data.address || {};
+
+            const barangay =
+                addr.suburb ||
+                addr.neighbourhood ||
+                addr.hamlet ||
+                addr.quarter ||
+                addr.city_district ||
+                "";
+
+            const city =
+                addr.city ||
+                addr.town ||
+                addr.municipality ||
+                addr.village ||
+                "";
+
+            const province = addr.state || "";
+
+            let text = "";
+            if (barangay) text += `Barangay ${barangay}, `;
+            if (city) text += `${city}, `;
+            if (province) text += `${province}`;
+
+            setLocationText(text || "Location not found.");
+        } catch (error) {
+            setLocationText("Unable to retrieve location.");
+        }
+    };
+
 
     const handleCapture = async (cameraRef: any) => {
         if (cameraRef.current) {
@@ -174,6 +231,13 @@ export default function TimeOutScreen() {
             ]
         );
     };
+
+
+    useEffect(() => {
+        if (location) {
+            getLocation();
+        }
+    }, [location]);
 
 
 
@@ -306,6 +370,33 @@ export default function TimeOutScreen() {
                         </View>
                     </View>
 
+                    <View style={styles.locationCard}>
+                        <View style={styles.locationHeader}>
+                            <Ionicons name="location" size={scaleSize(20)} color="#00AFA1" />
+                            <Text style={styles.locationTitle}>CURRENT LOCATION</Text>
+
+                        </View>
+
+                        <View style={styles.locationCurrent}>
+                            {locationText ? (
+                                <View style={{ flex: 1 }}>
+                                    <Text numberOfLines={1} ellipsizeMode="tail" style={{ color: "#00AFA1", fontSize: 14, fontWeight: "600" }}>
+                                        {locationText}
+                                    </Text>
+                                </View>
+                            ) : (
+                                <View style={{ flexDirection: "row", alignItems: "center", marginTop: 10 }}>
+                                    <ActivityIndicator size="small" color="#00AFA1" style={{ marginRight: 8 }} />
+                                    <Text style={{ color: "#999", fontSize: 12 }}>
+                                        Getting your location...
+                                    </Text>
+                                </View>
+                            )}
+                        </View>
+
+                    </View>
+
+
 
 
                     {/* Action Buttons */}
@@ -347,7 +438,7 @@ export default function TimeOutScreen() {
                     <View style={styles.footer}>
                         <Text style={styles.footerText}>
                             <Ionicons name="information-circle-outline" size={scaleSize(14)} color="#999" />{' '}
-                            Note: Location and time are recorded for verification purposes.
+                            Note: Photos and time are recorded for verification purposes.
                         </Text>
                     </View>
                 </View>
@@ -448,6 +539,7 @@ const styles = StyleSheet.create({
     },
     datetimeContainer: {
         marginTop: scaleSize(20),
+        marginBottom: scaleSize(20),
     },
     dateContainer: {
         flexDirection: 'row',
@@ -478,6 +570,13 @@ const styles = StyleSheet.create({
         marginLeft: scaleSize(10),
         flex: 1,
         letterSpacing: scaleSize(1),
+    },
+     locationCurrent: {
+        alignItems: 'center',
+        backgroundColor: '#1A2C3A',
+        padding: scaleSize(15),
+        borderRadius: scaleSize(10),
+        marginBottom: scaleSize(10),
     },
     locationContainer: {
         marginTop: scaleSize(20),

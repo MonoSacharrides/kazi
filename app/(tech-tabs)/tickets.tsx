@@ -213,7 +213,7 @@ const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
     backgroundColor: '#f7f7f7ff',
-    paddingTop: 30,
+    paddingTop: 25,
   },
   container: { flex: 1, backgroundColor: '#f5f5f5' },
   contentContainer: { flex: 1 },

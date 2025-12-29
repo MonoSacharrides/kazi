@@ -19,7 +19,6 @@ import {
     TouchableOpacity,
     View
 } from 'react-native';
-import MapView, { Marker } from 'react-native-maps';
 
 const { width, height } = Dimensions.get('window');
 
@@ -46,7 +45,8 @@ export default function TimeInScreen() {
     const { id } = useLocalSearchParams<{ id: string }>();
 
     const [time, setTime] = useState<Date>(new Date());   // Set current time
-    const [picture, setPicture] = useState<string>('');    // Set picture as base64 or URL
+    const [picture, setPicture] = useState<string>('');
+    const [locationText, setLocationText] = useState<string>("");
 
 
 
@@ -118,19 +118,6 @@ export default function TimeInScreen() {
                 setIsClockedIn(timeInStatus === 'true');
             }
 
-            // Request location permission and get current location
-            const { status } = await Location.requestForegroundPermissionsAsync();
-            if (status !== 'granted') {
-                setLocationError('Location permission denied');
-            } else {
-                const location = await Location.getCurrentPositionAsync({
-                    accuracy: Location.Accuracy.BestForNavigation,
-                });
-                setLocation({
-                    latitude: location.coords.latitude,
-                    longitude: location.coords.longitude,
-                });
-            }
 
         } catch (error) {
             console.error('Error loading initial data:', error);
@@ -139,6 +126,68 @@ export default function TimeInScreen() {
             setIsLoading(false);
         }
     };
+
+    const getLocation = async () => {
+        // Request permission
+        const { status } = await Location.requestForegroundPermissionsAsync();
+        if (status !== "granted") {
+            setLocationText("Location permission denied.");
+            return;
+        }
+
+        try {
+            // Get current position
+            const position = await Location.getCurrentPositionAsync({});
+            const lat = position.coords.latitude;
+            const lon = position.coords.longitude;
+
+            // Reverse geocoding via OpenStreetMap
+            const url = `https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lon}&format=json`;
+
+            const response = await fetch(url, {
+                headers: {
+                    // Required by Nominatim usage policy
+                    "User-Agent": "expo-app",
+                },
+            });
+
+            const data = await response.json();
+            const addr = data.address || {};
+
+            const barangay =
+                addr.suburb ||
+                addr.neighbourhood ||
+                addr.hamlet ||
+                addr.quarter ||
+                addr.city_district ||
+                "";
+
+            const city =
+                addr.city ||
+                addr.town ||
+                addr.municipality ||
+                addr.village ||
+                "";
+
+            const province = addr.state || "";
+
+            let text = "";
+            if (barangay) text += `Barangay ${barangay}, `;
+            if (city) text += `${city}, `;
+            if (province) text += `${province}`;
+
+            setLocationText(text || "Location not found.");
+        } catch (error) {
+            setLocationText("Unable to retrieve location.");
+        }
+    };
+    useEffect(() => {
+        if (location) {
+            getLocation();
+        }
+    }, [location]);
+
+
 
 
     const handleCapture = async (cameraRef: any) => {
@@ -177,25 +226,20 @@ export default function TimeInScreen() {
     };
 
 
-
-    const handleRefreshLocation = async () => {
-        try {
-            const location = await Location.getCurrentPositionAsync({});
-            setLocation({
-                latitude: location.coords.latitude,
-                longitude: location.coords.longitude,
-            });
-            setLocationError(null);
-        } catch (error) {
-            setLocationError('Failed to get location');
+    useEffect(() => {
+        if (location) {
+            getLocation();
         }
-    };
+    }, [location]);
+
+
 
     useEffect(() => {
         if (picture) {
             console.log('Picture updated:', picture); // Check if the picture is updated correctly
         }
     }, [picture]);
+
 
     const handleTimein = async (location: { latitude: number; longitude: number }) => {
         const url = `https://staging.kazibufastnet.com/api/tech/time_in/${technician?.id}`;
@@ -262,38 +306,26 @@ export default function TimeInScreen() {
                 <View style={styles.locationHeader}>
                     <Ionicons name="location" size={scaleSize(20)} color="#00AFA1" />
                     <Text style={styles.locationTitle}>CURRENT LOCATION</Text>
-                    <TouchableOpacity onPress={handleRefreshLocation}>
-                        <Ionicons name="refresh" size={scaleSize(20)} color="#00AFA1" />
-                    </TouchableOpacity>
+                    
                 </View>
 
-                {locationError ? (
-                    <Text style={styles.locationError}>{locationError}</Text>
-                ) : location ? (
-                    <View style={styles.mapContainer}>
-                        <MapView
-                            style={styles.map}
-                            initialRegion={{
-                                latitude: location.latitude,
-                                longitude: location.longitude,
-                                latitudeDelta: 0.01,
-                                longitudeDelta: 0.01,
-                            }}
-                        >
-                            <Marker coordinate={location} />
-                        </MapView>
-                        <View style={styles.coordinatesContainer}>
-                            <Text style={styles.coordinatesText}>
-                                Lat: {location.latitude.toFixed(6)}
-                            </Text>
-                            <Text style={styles.coordinatesText}>
-                                Lng: {location.longitude.toFixed(6)}
+                <View style={styles.locationCurrent}>
+                    {locationText ? (
+                        <View style={{ flex: 1 }}>
+                            <Text  numberOfLines={1} ellipsizeMode="tail" style={{ color: "#00AFA1", fontSize: 14, fontWeight: "600" }}>
+                                {locationText}
                             </Text>
                         </View>
-                    </View>
-                ) : (
-                    <ActivityIndicator size="small" color="#00AFA1" />
-                )}
+                    ) : (
+                        <View style={{ flexDirection: "row", alignItems: "center", marginTop: 10 }}>
+                            <ActivityIndicator size="small" color="#00AFA1" style={{ marginRight: 8 }} />
+                            <Text style={{ color: "#999", fontSize: 12 }}>
+                                Getting your location...
+                            </Text>
+                        </View>
+                    )}
+                </View>
+
             </View>
         );
     };
@@ -323,10 +355,6 @@ export default function TimeInScreen() {
                 <View style={styles.container}>
                     {/* Header with Back Button */}
                     <View style={styles.header}>
-                        
-
-
-
                         <TouchableOpacity
                             style={styles.refreshButton}
                             onPress={loadInitialData}
@@ -459,7 +487,7 @@ const styles = StyleSheet.create({
     },
     refreshButton: {
         padding: scaleSize(8),
-          alignItems: 'flex-end',
+        alignItems: 'flex-end',
         justifyContent: 'flex-end',
         alignSelf: 'center',
         alignContent: 'center'
@@ -551,6 +579,7 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.1,
         shadowRadius: 4,
     },
+
     locationHeader: {
         flexDirection: 'row',
         alignItems: 'center',
@@ -562,6 +591,13 @@ const styles = StyleSheet.create({
         fontWeight: '600',
         flex: 1,
         marginLeft: scaleSize(10),
+    },
+    locationCurrent: {
+        alignItems: 'center',
+        backgroundColor: '#1A2C3A',
+        padding: scaleSize(15),
+        borderRadius: scaleSize(10),
+        marginBottom: scaleSize(10),
     },
     locationErrorContainer: {
         alignItems: 'center',
